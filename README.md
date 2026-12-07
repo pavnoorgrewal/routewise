@@ -30,6 +30,30 @@ npm run typecheck
 npm run build
 ```
 
+## Account sign-in
+
+Routewise uses [Supabase Auth](https://supabase.com/docs/guides/auth) for Google,
+Apple, phone, and email sign-in. To activate accounts:
+
+1. Create a Supabase project. Copy its Project URL and public anon/publishable key
+   from **Project Settings → API Keys** into `NEXT_PUBLIC_SUPABASE_URL` and
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` and your Vercel environment
+   variables. Do not use a secret/service-role key in either public variable.
+2. In **Authentication → URL Configuration**, set the site URL to your deployed
+   Routewise URL and allow `http://localhost:3000/auth/callback` and
+   `https://routewise-rho.vercel.app/auth/callback` as redirect URLs.
+3. Enable [Google](https://supabase.com/docs/guides/auth/social-login/auth-google)
+   and [Apple](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple) in
+   Supabase Auth Providers. Each needs its own credentials and provider setup;
+   Apple web sign-in requires an Apple Developer account.
+4. Enable [phone sign-in](https://supabase.com/docs/guides/auth/phone-login) and
+   configure an SMS provider in Supabase. Email code/link sign-in uses the Email
+   provider and its email template. Check its rate limits and delivery settings.
+
+Until the project keys are supplied, the account dialog explains why sign-in is
+unavailable. Trip planning remains usable without an account. Profile edits
+update Supabase Auth user metadata; they do not yet save trip history.
+
 ## Deploy on Vercel
 
 Import `pavnoorgrewal/routewise` into your own Vercel account as a new Next.js
