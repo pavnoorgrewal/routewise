@@ -6,8 +6,10 @@ import { Apple, Check, LogOut, Phone, UserRound } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { getSupabasePublicConfig } from "@/lib/supabase/config";
 
 type Method = "email" | "phone";
+type ProviderAvailability = { google: boolean; apple: boolean; phone: boolean };
 
 function GoogleMark() {
   return <span aria-hidden="true" className="text-xl font-bold" style={{ background: "conic-gradient(#4285f4 0 25%, #34a853 25% 50%, #fbbc05 50% 72%, #ea4335 72% 100%)", WebkitBackgroundClip: "text", color: "transparent" }}>G</span>;
@@ -25,6 +27,7 @@ export function AccountMenu() {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [providers, setProviders] = useState<ProviderAvailability | null>(null);
 
   useEffect(() => {
     if (!supabase) return;
@@ -34,6 +37,18 @@ export function AccountMenu() {
       setAuthOpen(true);
       window.history.replaceState(null, "", window.location.pathname + window.location.hash);
     }
+    const { url, key } = getSupabasePublicConfig();
+    void fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } })
+      .then(async response => {
+        if (!response.ok) throw new Error("Could not read sign-in methods");
+        return response.json() as Promise<{ external?: { google?: boolean; apple?: boolean; phone?: boolean } }>;
+      })
+      .then(settings => setProviders({
+        google: settings.external?.google === true,
+        apple: settings.external?.apple === true,
+        phone: settings.external?.phone === true,
+      }))
+      .catch(() => setProviders({ google: false, apple: false, phone: false }));
     void supabase.auth.getUser().then(({ data }: { data: { user: User | null } }) => setUser(data.user));
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => {
       setUser(session?.user ?? null);
@@ -115,7 +130,7 @@ export function AccountMenu() {
 
   const identity = user?.user_metadata?.full_name || user?.email || user?.phone || "Your account";
   return <div className={user ? "order-3 shrink-0" : "order-1 shrink-0"}>
-    {!user ? <button type="button" onClick={() => { resetAuth(); setAuthOpen(true); }} className="rounded-xl border border-foreground/15 bg-white/75 px-2 py-2 text-xs font-semibold text-foreground transition hover:border-foreground/40 hover:bg-white sm:px-4 sm:text-sm"><span className="sm:hidden">Log in</span><span className="hidden sm:inline">Log in / Sign up</span></button> :
+    {!user ? <button type="button" onClick={() => { resetAuth(); setAuthOpen(true); }} className="rounded-xl border border-[#edcdbd] bg-[#f8e9df] px-2 py-2 text-xs font-semibold text-[#a84625] transition hover:border-[#c66b46] hover:bg-[#f5dfd2] sm:px-4 sm:text-sm"><span className="sm:hidden">Log in</span><span className="hidden sm:inline">Log in / Sign up</span></button> :
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button" aria-label="Open profile menu" className="flex size-10 items-center justify-center rounded-xl border border-foreground/15 bg-white text-foreground shadow-sm transition hover:border-foreground/40"><UserRound className="size-5" /></button>
@@ -129,28 +144,29 @@ export function AccountMenu() {
       </DropdownMenu>}
 
     <Dialog open={authOpen} onOpenChange={setAuthOpen}>
-      <DialogContent className="max-h-[min(90vh,850px)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[28px] border-0 bg-[#282828] p-6 text-white shadow-2xl sm:p-8 [&>button]:text-white">
-        <DialogTitle className="text-center text-3xl font-medium tracking-tight">Log in or sign up</DialogTitle>
-        <DialogDescription className="mb-4 text-center text-sm leading-relaxed text-white/70">Save your Routewise profile and pick up where you left off.</DialogDescription>
-        {!supabase && <p role="status" className="rounded-xl bg-amber-500/15 p-3 text-sm text-amber-100">Account sign-in is being set up. Add the Supabase project keys to enable it.</p>}
+      <DialogContent className="max-h-[min(90vh,850px)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[28px] border border-[#e8e1d9] bg-[#f9f8f5] p-6 text-[#24231f] shadow-2xl sm:p-8 [&>button]:text-[#74716a]">
+        <div className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-[#f8e9df] text-[#b94f2a]"><UserRound className="size-5" /></div>
+        <DialogTitle className="text-center text-3xl font-medium tracking-tight">Welcome to Routewise.</DialogTitle>
+        <DialogDescription className="mb-4 text-center text-sm leading-relaxed text-[#74716a]">Sign in to make the journey yours.</DialogDescription>
         <div className="grid gap-3">
-          <button type="button" disabled={!supabase || busy} onClick={() => void signInSocial("google")} className="flex h-12 items-center justify-center gap-3 rounded-full border border-white/25 bg-[#202020] font-medium transition hover:bg-white/10 disabled:opacity-50"><GoogleMark /> Continue with Google</button>
-          <button type="button" disabled={!supabase || busy} onClick={() => void signInSocial("apple")} className="flex h-12 items-center justify-center gap-3 rounded-full border border-white/25 bg-[#202020] font-medium transition hover:bg-white/10 disabled:opacity-50"><Apple className="size-5 fill-current" /> Continue with Apple</button>
-          <button type="button" disabled={!supabase || busy} onClick={() => { setMethod("phone"); setStep("address"); setMessage(""); }} className="flex h-12 items-center justify-center gap-3 rounded-full border border-white/25 bg-[#202020] font-medium transition hover:bg-white/10 disabled:opacity-50"><Phone className="size-5" /> Continue with phone</button>
+          <button type="button" disabled={!supabase || busy || !providers?.google} onClick={() => void signInSocial("google")} className="flex h-12 items-center justify-center gap-3 rounded-2xl border border-[#e2ddd6] bg-white font-medium transition hover:border-[#c66b46] hover:bg-[#fffaf6] disabled:opacity-50"><GoogleMark /> Continue with Google</button>
+          <button type="button" disabled={!supabase || busy || !providers?.apple} onClick={() => void signInSocial("apple")} className="flex h-12 items-center justify-center gap-3 rounded-2xl border border-[#e2ddd6] bg-white font-medium transition hover:border-[#c66b46] hover:bg-[#fffaf6] disabled:opacity-50"><Apple className="size-5 fill-current" /> Continue with Apple</button>
+          <button type="button" disabled={!supabase || busy || !providers?.phone} onClick={() => { setMethod("phone"); setStep("address"); setMessage(""); }} className="flex h-12 items-center justify-center gap-3 rounded-2xl border border-[#e2ddd6] bg-white font-medium transition hover:border-[#c66b46] hover:bg-[#fffaf6] disabled:opacity-50"><Phone className="size-5" /> Continue with phone</button>
         </div>
-        <div className="flex items-center gap-4 text-xs text-white/55"><span className="h-px flex-1 bg-white/20" />OR<span className="h-px flex-1 bg-white/20" /></div>
+        {supabase && providers && (!providers.google || !providers.apple || !providers.phone) && <p className="text-center text-xs text-[#8b877f]">Unavailable methods will activate after their Supabase providers are configured.</p>}
+        <div className="flex items-center gap-4 text-xs text-[#8b877f]"><span className="h-px flex-1 bg-[#e2ddd6]" />OR<span className="h-px flex-1 bg-[#e2ddd6]" /></div>
         <form onSubmit={step === "address" ? sendCode : verifyCode} className="grid gap-3">
           {step === "address" ? <>
             <label htmlFor="auth-address" className="text-sm">{method === "email" ? "Email address" : "Phone number"}</label>
-            <input id="auth-address" required type={method === "email" ? "email" : "tel"} autoComplete={method === "email" ? "email" : "tel"} value={address} onChange={event => setAddress(event.target.value)} placeholder={method === "email" ? "you@example.com" : "+14155551234"} className="h-12 rounded-xl border border-white/25 bg-black/50 px-4 text-white outline-none placeholder:text-white/40 focus:border-white" />
+            <input id="auth-address" required type={method === "email" ? "email" : "tel"} autoComplete={method === "email" ? "email" : "tel"} value={address} onChange={event => setAddress(event.target.value)} placeholder={method === "email" ? "you@example.com" : "+14155551234"} className="h-12 rounded-xl border border-[#e2ddd6] bg-white px-4 text-[#24231f] outline-none placeholder:text-[#9a968e] focus:border-[#b94f2a]" />
           </> : <>
             <label htmlFor="auth-code" className="text-sm">Verification code</label>
-            <input id="auth-code" required inputMode="numeric" autoComplete="one-time-code" value={code} onChange={event => setCode(event.target.value)} placeholder="Enter your code" className="h-12 rounded-xl border border-white/25 bg-black/50 px-4 text-white outline-none placeholder:text-white/40 focus:border-white" />
-            <button type="button" onClick={() => { setStep("address"); setCode(""); setMessage(""); }} className="text-left text-xs text-white/70 underline">Use a different {method === "email" ? "email" : "phone number"}</button>
+            <input id="auth-code" required inputMode="numeric" autoComplete="one-time-code" value={code} onChange={event => setCode(event.target.value)} placeholder="Enter your code" className="h-12 rounded-xl border border-[#e2ddd6] bg-white px-4 text-[#24231f] outline-none placeholder:text-[#9a968e] focus:border-[#b94f2a]" />
+            <button type="button" onClick={() => { setStep("address"); setCode(""); setMessage(""); }} className="text-left text-xs text-[#a84625] underline">Use a different {method === "email" ? "email" : "phone number"}</button>
           </>}
-          {message && <p role="status" className="text-sm text-white/80">{message}</p>}
-          <button type="submit" disabled={!supabase || busy} className="mt-2 h-12 rounded-full bg-white font-semibold text-[#202020] transition hover:bg-white/85 disabled:opacity-50">{busy ? "Please wait…" : step === "verify" ? "Verify" : "Continue"}</button>
-          {method === "phone" && step === "address" && <button type="button" onClick={() => { setMethod("email"); setMessage(""); }} className="text-xs text-white/70 underline">Use email instead</button>}
+          {message && <p role="status" className="text-sm text-[#8f3e22]">{message}</p>}
+          <button type="submit" disabled={!supabase || busy} className="mt-2 h-12 rounded-2xl bg-[#b94f2a] font-semibold text-white transition hover:bg-[#9e4122] disabled:bg-[#e6c6b8] disabled:text-[#7f594a]">{busy ? "Please wait…" : step === "verify" ? "Verify" : "Continue"}</button>
+          {method === "phone" && step === "address" && <button type="button" onClick={() => { setMethod("email"); setMessage(""); }} className="text-xs text-[#a84625] underline">Use email instead</button>}
         </form>
       </DialogContent>
     </Dialog>

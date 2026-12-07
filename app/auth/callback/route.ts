@@ -1,12 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { getSupabasePublicConfig } from "@/lib/supabase/config";
 
 export async function GET(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const { url, key } = getSupabasePublicConfig();
   const destination = new URL("/", request.url);
   const code = new URL(request.url).searchParams.get("code");
-  if (!url || !key || !code) {
+  if (!code) {
     destination.searchParams.set("auth_error", "Sign-in could not be completed.");
     return NextResponse.redirect(destination);
   }
