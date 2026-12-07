@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 
 import { Brand } from "@/components/brand";
-import { AccountMenu } from "@/components/account-menu";
 import { shouldContinueAfterChoice } from "@/lib/chat-auto-continue";
 import { LoadingIndicator } from "@/components/chat/loading-indicator";
 import { MultipleChoice } from "@/components/chat/multiple-choice";
@@ -460,7 +459,6 @@ function ChatPageInner() {
           className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-5 md:px-8"
         >
           <Brand />
-          <AccountMenu />
           <div className="order-2 ml-auto flex items-center gap-5">
             <span className="hidden items-center gap-1.5 text-[10px] uppercase tracking-[0.12em] text-muted-foreground sm:flex">
               <Sparkles className="h-3 w-3 text-brand" /> Your travel companion

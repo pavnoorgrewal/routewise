@@ -32,6 +32,9 @@ npm run build
 
 ## Account sign-in
 
+The login and sign-up controls are temporarily hidden from the site. The auth
+component and Supabase configuration remain in the codebase for later work.
+
 Routewise uses [Supabase Auth](https://supabase.com/docs/guides/auth) for account
 sign-in. The app is configured with project `swtgcrtidmtbrtrdikmv` and its public
 publishable key, so email sign-in works without additional Vercel variables.

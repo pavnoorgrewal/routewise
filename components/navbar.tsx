@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Brand } from "@/components/brand";
-import { AccountMenu } from "@/components/account-menu";
 
 export function Navbar() {
   const pathname = usePathname();
@@ -14,7 +13,6 @@ export function Navbar() {
         className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 md:px-10"
       >
         <Brand />
-        <AccountMenu />
         <Link
           href="/proposal"
           aria-current={pathname === "/proposal" ? "page" : undefined}
